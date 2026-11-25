@@ -1,0 +1,20 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+  body { margin: 0; width: 260px; font: 13px system-ui, sans-serif; background: #1c1c1e; color: #ececee; }
+  .p { padding: 14px; }
+  h1 { font-size: 14px; font-weight: 600; margin: 0 0 10px; }
+  .st { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: #5a5a60; }
+  .on .dot { background: #d9773b; }
+  .fine { color: #9a9aa0; font-size: 12px; line-height: 1.4; margin: 0 0 12px; }
+  button { width: 100%; padding: 8px; border: 1px solid #3a3a3e; border-radius: 6px; background: #2f2f32; color: #ececee; font: inherit; cursor: pointer; }
+  button:hover { background: #3a3a3e; }
+</style>
+<div class="p">
+  <h1>Quicksilver with Claude</h1>
+  <div class="st" id="st"><span class="dot"></span><span id="txt">…</span></div>
+  <p class="fine" id="fine"></p>
+  <button id="btn">…</button>
+</div>
+<script src="popup.js"></script>
