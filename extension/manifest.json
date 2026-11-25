@@ -1,0 +1,11 @@
+{
+  "manifest_version": 2,
+  "name": "Quicksilver with Claude",
+  "version": "1.0.0",
+  "description": "Lets Claude Code use this browser: read pages, click, type and take screenshots. Only while you leave it on.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAwTBWG3mIZICaIayuuXQz6xkrA8tAdytg4l4emMQggBKbGY6TESyCWpzt7M1OqCJKhsrbTUY0P9xaewcYvrTitfEczzX3/WuAGmAP0t/e76LIhfl9Up1kI66Qv36be+GB0DXWrhHjJ1VQQcmv85RpuliQZGWccp556gwfe5O1aAm6a5rLlXW7hYB+AeRdRcFdlJEooE05fDyXuJS/pRRugeK2UiGgW2rYETOUDW/ZyMC2SU7qZ2dvHG0rLGywp2odcyLZvMxv3q5CRoANL/txCFs0dQH//FGDkH1eYLBkuC5uTxlAI21yyVcxIE7NrfM23+XVy5JSIOpJogkFmYeuXwIDAQAB",
+  "permissions": ["tabs", "storage", "<all_urls>"],
+  "background": { "scripts": ["background.js"], "persistent": true },
+  "browser_action": { "default_title": "Quicksilver with Claude", "default_popup": "popup.html", "default_icon": { "16": "icon-16.png", "32": "icon-32.png", "48": "icon-48.png" } },
+  "icons": { "16": "icon-16.png", "32": "icon-32.png", "48": "icon-48.png", "128": "icon-128.png" }
+}
