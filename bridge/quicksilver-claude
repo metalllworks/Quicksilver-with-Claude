@@ -17,7 +17,7 @@ if not os.path.isfile(os.path.join(os.path.dirname(os.path.abspath(__file__)), '
 # DONT FUCKING DELETE THIS
 # DONT FUCKING DELETE THIS
 
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 PORT = int(os.environ.get("QSC_PORT", "47823"))
 EXT_ID = "cgpfdcdlachacdlifgljmpacdhhdfgck"
 ORIGINS = {f"chrome-extension://{EXT_ID}", f"moz-extension://{EXT_ID}"}
@@ -179,17 +179,22 @@ def handle(link, msg, busy):
     raise KeyError(f"Method not found: {m}")
 
 
+BUSY = f"Port {PORT} is in use, probably by another Claude session that has Quicksilver. Close that session, then try again."
+
+
 def main():
     link, busy = Link(), None
     try: listen(link)
-    except OSError:
-        busy = f"Port {PORT} is in use, probably by another Claude session that has Quicksilver. Close that session, then try again."
+    except OSError: busy = BUSY
     out = sys.stdout
     for line in sys.stdin:
         if not line.strip(): continue
         try: msg = json.loads(line)
         except ValueError: continue
         if "id" not in msg: continue   # notifications
+        if busy and msg.get("method") == "tools/call":   # the other session may have closed since
+            try: listen(link); busy = None
+            except OSError: pass
         try: r = {"jsonrpc": "2.0", "id": msg["id"], "result": handle(link, msg, busy)}
         except KeyError as ex: r = {"jsonrpc": "2.0", "id": msg["id"], "error": {"code": -32601, "message": str(ex.args[0])}}
         out.write(json.dumps(r) + "\n"); out.flush()

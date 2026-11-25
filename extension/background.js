@@ -74,9 +74,12 @@ function page(op, a) {
   const role = el => el.getAttribute("role") || ({ A: "link", BUTTON: "button", SELECT: "combobox", TEXTAREA: "textbox", H1: "heading", H2: "heading", H3: "heading", H4: "heading" }[el.tagName])
     || (el.tagName === "INPUT" ? ({ checkbox: "checkbox", radio: "radio", submit: "button", button: "button", range: "slider" }[el.type] || "textbox") : el.isContentEditable ? "textbox" : "clickable");
   const SEL = "a[href],button,input:not([type=hidden]),select,textarea,summary,[role=button],[role=link],[role=tab],[role=menuitem],[role=checkbox],[role=option],[onclick],[contenteditable=''],[contenteditable=true],[tabindex]:not([tabindex='-1']),h1,h2,h3,h4";
-  const byRef = ref => { const el = document.querySelector(`[data-qsc-ref="${String(ref).replace(/^ref_/, "")}"]`); if (!el) throw new Error(`No element ${ref} on this page now. Use read_page or find again.`); return el; };
+  const deep = (sel, root = document, out = []) => { for (const el of root.querySelectorAll("*")) { if (el.matches(sel)) out.push(el); if (el.shadowRoot) deep(sel, el.shadowRoot, out); } return out; };
+  const focused = () => { let el = document.activeElement; while (el && el.shadowRoot && el.shadowRoot.activeElement) el = el.shadowRoot.activeElement; return el; };
+  const atPoint = (x, y) => { let el = document.elementFromPoint(x, y); while (el && el.shadowRoot) { const inner = el.shadowRoot.elementFromPoint(x, y); if (!inner || inner === el) break; el = inner; } return el; };
+  const byRef = ref => { const el = deep(`[data-qsc-ref="${String(ref).replace(/^ref_/, "")}"]`)[0]; if (!el) throw new Error(`No element ${ref} on this page now. Use read_page or find again.`); return el; };
   const tag = () => { let n = +(document.documentElement.dataset.qscNext || 0); const out = [];
-    for (const el of document.querySelectorAll(SEL)) { if (!vis(el)) continue; if (!el.dataset.qscRef) el.dataset.qscRef = ++n; out.push(el); }
+    for (const el of deep(SEL)) { if (!vis(el)) continue; if (!el.dataset.qscRef) el.dataset.qscRef = ++n; out.push(el); }
     document.documentElement.dataset.qscNext = n; return out; };
   const line = el => { const r = role(el), v = el.tagName === "INPUT" && el.type !== "submit" && el.type !== "button" ? ` value="${(el.type === "password" ? "•••" : el.value).slice(0, 60)}"` : "";
     return `${r === "heading" ? el.tagName.toLowerCase() : `[ref_${el.dataset.qscRef}] ${r}`} "${name(el)}"${v}${el.checked ? " checked" : ""}${el.disabled ? " disabled" : ""}`; };
@@ -94,11 +97,11 @@ function page(op, a) {
     if (op === "click") {
       let el, x = a.x, y = a.y;
       if (a.ref) { el = byRef(a.ref); el.scrollIntoView({ block: "center", inline: "center" }); const r = el.getBoundingClientRect(); x = r.left + r.width / 2; y = r.top + r.height / 2; }
-      else { el = document.elementFromPoint(x, y); if (!el) throw new Error(`Nothing at ${x},${y}.`); }
+      else { el = atPoint(x, y); if (!el) throw new Error(`Nothing at ${x},${y}.`); }
       fire(el, x, y); return `Clicked ${role(el)} "${name(el)}".`;
     }
     if (op === "type") {
-      const el = a.ref ? byRef(a.ref) : document.activeElement;
+      const el = a.ref ? byRef(a.ref) : focused();
       if (!el || el === document.body) throw new Error("Nothing is focused. Pass a ref, or click a field first.");
       if (a.ref) { el.scrollIntoView({ block: "center" }); el.focus(); }
       if (!document.execCommand("insertText", false, a.text)) {
@@ -109,7 +112,7 @@ function page(op, a) {
       el.dispatchEvent(new Event("change", { bubbles: true })); return `Typed into ${role(el)} "${name(el)}".`;
     }
     if (op === "key") {
-      const el = document.activeElement || document.body, k = a.key;
+      const el = focused() || document.body, k = a.key;
       const code = { Enter: 13, Tab: 9, Escape: 27, Backspace: 8, ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40 }[k] || (k.length === 1 ? k.toUpperCase().charCodeAt(0) : 0);
       const o = { key: k, code: k.length === 1 ? "Key" + k.toUpperCase() : k, keyCode: code, which: code, bubbles: true, cancelable: true, composed: true };
       const go = el.dispatchEvent(new KeyboardEvent("keydown", o)); if (k.length === 1 || k === "Enter") el.dispatchEvent(new KeyboardEvent("keypress", o));
