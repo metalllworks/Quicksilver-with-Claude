@@ -85,7 +85,7 @@ function page(op, a) {
     return `${r === "heading" ? el.tagName.toLowerCase() : `[ref_${el.dataset.qscRef}] ${r}`} "${name(el)}"${v}${el.checked ? " checked" : ""}${el.disabled ? " disabled" : ""}`; };
   const fire = (el, x, y) => { const o = { bubbles: true, cancelable: true, composed: true, clientX: x, clientY: y, button: 0, view: window };
     el.dispatchEvent(new PointerEvent("pointerdown", o)); el.dispatchEvent(new MouseEvent("mousedown", o)); if (el.focus) el.focus({ preventScroll: true });
-    el.dispatchEvent(new PointerEvent("pointerup", o)); el.dispatchEvent(new MouseEvent("mouseup", o)); el.click(); };
+    el.dispatchEvent(new PointerEvent("pointerup", o)); el.dispatchEvent(new MouseEvent("mouseup", o)); if (el.click) el.click(); else el.dispatchEvent(new MouseEvent("click", o)); };
   try {
     if (op === "text") {
       const root = document.querySelector("main,article,[role=main]") || document.body;
