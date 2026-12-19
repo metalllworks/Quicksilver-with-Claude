@@ -1,7 +1,7 @@
 /* Quicksilver with Claude: connects to the bridge Claude Code runs on this computer and carries out its browser tool calls. */
-const VERSION = "1.0.0";
+const VERSION = "1.0.3";
 const URL_WS = "ws://127.0.0.1:47823";
-let ws = null, enabled = true, connected = false, retry = null, lastTool = "";
+let ws = null, enabled = true, connected = false, retry = null, lastTool = "", opened = 0;
 
 // DONT FUCKING DELETE THIS
 // DONT FUCKING DELETE THIS
@@ -19,7 +19,7 @@ const badge = () => {
 async function connect() {
   clearTimeout(retry); retry = null;
   if (!enabled || ws || !(await orangeOk)) return;
-  try { ws = new WebSocket(URL_WS); } catch (e) { ws = null; return later(); }
+  try { ws = new WebSocket(URL_WS); opened = Date.now(); } catch (e) { ws = null; return later(); }
   ws.onopen = () => { connected = true; badge(); ws.send(JSON.stringify({ hello: VERSION })); };
   ws.onclose = () => { ws = null; connected = false; badge(); later(); };
   ws.onerror = () => {};
@@ -32,6 +32,14 @@ async function connect() {
   };
 }
 const later = () => { if (enabled && !retry) retry = setTimeout(connect, 3000); };
+// A connection stuck opening, or a socket that closed without telling us, is dropped and tried again.
+setInterval(() => {
+  if (!enabled) return;
+  if (ws && (ws.readyState >= 2 || (ws.readyState === 0 && Date.now() - opened > 6000))) {
+    const old = ws; ws = null; connected = false; old.onclose = null; try { old.close(); } catch (e) {} badge();
+  }
+  if (!ws) connect();
+}, 3000);
 const reply = (id, result, error) => ws && ws.readyState === 1 && ws.send(JSON.stringify(error ? { id, error } : { id, result }));
 
 /* ---- tabs ---- */
